@@ -262,6 +262,12 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
  .detail-info h2{font-size:20px}
 }
 
+
+.favorites-empty-action{margin-top:12px}
+#favorites{scroll-margin-top:110px}
+#favorites .product{border-color:#29415b}
+#favorites .product:hover{border-color:#d45d8a}
+
 </style>
 </head>
 <body>
@@ -276,6 +282,7 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
  <nav>
   <a href="#" onclick="showStore();return false">الرئيسية</a>
   <a href="#products" onclick="showStore()">المنتجات</a>
+  <a href="#favorites" onclick="showStore();renderFavorites()">المفضلة ♡</a>
   <a href="#track" onclick="showStore()">تتبع الطلب</a>
   <button class="btn cart-header-btn" onclick="openCart()">🛒 السلة <span id="cartCount">0</span></button>
   <button class="btn btn-outline" onclick="openLogin()">دخول الإدارة</button>
@@ -323,6 +330,14 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
    </select>
   </div>
   <div class="products" id="productsGrid"><div class="empty">جاري تحميل المنتجات...</div></div>
+ </section>
+
+ <section class="section" id="favorites">
+  <div class="section-head">
+   <div><h2>قائمة <span>المفضلة</span> ♡</h2><p class="section-subtitle">المنتجات التي احتفظت بها للعودة إليها لاحقاً</p></div>
+   <span class="count-label" id="favoriteCount">0 منتج</span>
+  </div>
+  <div class="products" id="favoritesGrid"><div class="empty">لم تضف أي منتج إلى المفضلة بعد.</div></div>
  </section>
 
  <section class="section" id="track">
@@ -524,8 +539,35 @@ function getFavorites(){
 }
 function toggleFavorite(id){
  let fav=getFavorites();fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];
- localStorage.setItem("ramy_favorites",JSON.stringify(fav));renderProducts();
+ localStorage.setItem("ramy_favorites",JSON.stringify(fav));renderProducts();renderFavorites();
 }
+
+function renderFavorites(){
+ const fav=getFavorites();
+ const list=products.filter(p=>fav.includes(p.id));
+ const count=$("favoriteCount"),grid=$("favoritesGrid");
+ if(!count||!grid)return;
+ count.textContent=list.length+" منتج";
+ grid.innerHTML=list.length?list.map(p=>{
+  const stock=Number(p.stock??0);
+  return `<article class="product">
+   <div class="product-image product-image-click" onclick="openProductDetails('${p.id}')">
+    <img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.style.display='none'">
+   </div>
+   <div class="product-info">
+    ${p.category?`<span class="category-tag">${safe(p.category)}</span>`:""}
+    <h3 class="product-title-click" onclick="openProductDetails('${p.id}')">${safe(p.name)}</h3>
+    <p class="description">${safe(p.description||"")}</p>
+    <div class="price">${money(p.price)}</div>
+    <div class="product-actions">
+     <button class="btn" ${stock<=0?"disabled":""} onclick="addToCart('${p.id}')">أضف للسلة</button>
+     <button class="btn btn-outline" onclick="toggleFavorite('${p.id}')">إزالة ♡</button>
+    </div>
+   </div>
+  </article>`;
+ }).join(""):'<div class="empty">قائمة المفضلة فارغة حالياً. اضغط ♡ على أي منتج لإضافته هنا.</div>';
+}
+
 function updateCartCount(){
  $("cartCount").textContent=cart.reduce((a,b)=>a+b.quantity,0);
  localStorage.setItem("ramy_cart",JSON.stringify(cart));
@@ -534,7 +576,7 @@ function updateCartCount(){
 async function loadProducts(){
  const {data,error}=await db.from("products").select("*").order("created_at",{ascending:false});
  if(error){$("productsGrid").innerHTML='<div class="empty">تعذر تحميل المنتجات: '+safe(error.message)+'</div>';return}
- products=data||[];renderCategoryOptions();renderProducts();
+ products=data||[];renderCategoryOptions();renderProducts();renderFavorites();
  if(isAdmin)renderAdminProducts();
 }
 function renderCategoryOptions(){
@@ -878,6 +920,12 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
  .detail-photo{height:250px}
  .detail-info h2{font-size:20px}
 }
+
+
+.favorites-empty-action{margin-top:12px}
+#favorites{scroll-margin-top:110px}
+#favorites .product{border-color:#29415b}
+#favorites .product:hover{border-color:#d45d8a}
 
 </style></head>
  <body><h1>RAMY STORE</h1><h2>تقرير الطلبات والمبيعات</h2><p>تاريخ التقرير: ${new Date().toLocaleDateString("ar-DZ")}</p>
