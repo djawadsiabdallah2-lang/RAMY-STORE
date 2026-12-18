@@ -247,7 +247,17 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
 .product-title-click:hover{color:var(--cyan)}
 .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;align-items:start}
 .detail-photo{height:360px;border-radius:15px;background:#f0f2f5;display:grid;place-items:center;overflow:hidden}
+.detail-photo{position:relative;cursor:zoom-in}
 .detail-photo img{width:100%;height:100%;object-fit:contain;padding:12px;mix-blend-mode:multiply}
+.detail-gallery{display:flex;flex-direction:column;gap:10px}
+.detail-thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.detail-thumb{width:62px;height:62px;border:2px solid var(--border);border-radius:9px;background:#f0f2f5;overflow:hidden;padding:3px;cursor:pointer}
+.detail-thumb.active{border-color:var(--cyan)}
+.detail-thumb img{width:100%;height:100%;object-fit:contain}
+.gallery-arrow{position:absolute;top:50%;transform:translateY(-50%);border:0;border-radius:50%;width:36px;height:36px;background:#07111fe8;color:white;font-size:22px;cursor:pointer}
+.gallery-prev{right:10px}.gallery-next{left:10px}
+.detail-photo.zoomed{position:fixed;z-index:10020;inset:5vh 5vw;width:90vw;height:90vh;background:#07111ff2;cursor:zoom-out;box-shadow:0 0 0 100vmax #000c}
+.detail-photo.zoomed img{object-fit:contain;mix-blend-mode:normal}
 .detail-info h2{font-size:25px;margin:12px 0}
 .detail-description{color:var(--muted);font-size:13px;line-height:2;white-space:pre-wrap}
 .detail-price{font-size:27px;font-weight:900;color:var(--cyan);margin:18px 0 8px}
@@ -374,10 +384,10 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
    <div class="field"><label>التصنيف</label><input id="pCategory" placeholder="مثال: ملابس، إلكترونيات"></div>
    <div class="field"><label>السعر بالدينار الجزائري</label><input id="pPrice" type="number" min="1" required></div>
    <div class="field"><label>الكمية المتاحة</label><input id="pStock" type="number" min="0" value="10" required></div>
-   <div class="field"><label>صورة المنتج</label><input id="pImage" type="file" accept="image/*" required></div>
+   <div class="field"><label>صور المنتج (يمكن اختيار عدة صور)</label><input id="pImage" type="file" accept="image/*" multiple required><small class="notice">اختر حتى 8 صور، بحد أقصى 5 ميغابايت لكل صورة.</small></div>
    <button class="btn full" type="submit">إضافة المنتج</button>
   </form>
-  <p class="notice">يفضل استخدام صور واضحة للمنتجات. ستظهر الصورة كاملة دون قص داخل البطاقة.</p>
+  <p class="notice">يمكنك إضافة حتى 8 صور لكل منتج. ستظهر الصورة الأولى في بطاقة المنتج، وبقية الصور داخل معرض التفاصيل.</p>
   <h3 style="margin-top:25px">المنتجات الحالية</h3><div id="adminProducts"></div>
  </div>
  <div id="ordersAdmin" class="admin-box hidden">
@@ -495,14 +505,41 @@ function openCheckout(){if(!cart.length)return toast("السلة فارغة");cl
 function openLogin(){modal("loginModal")}
 
 
+/* معرض صور المنتج */
+let detailGalleryImages=[];
+let detailGalleryIndex=0;
+function productImages(p){
+ const list=Array.isArray(p.image_urls)?p.image_urls.filter(Boolean):[];
+ if(!list.length&&p.image_url)list.push(p.image_url);
+ return list.length?list:[];
+}
+function renderDetailGallery(){
+ const photo=$("detailPhoto");
+ if(!photo||!detailGalleryImages.length)return;
+ photo.innerHTML=`<img src="${safe(detailGalleryImages[detailGalleryIndex])}" alt="صورة المنتج" onclick="toggleDetailZoom()" onerror="this.style.display='none'">
+ ${detailGalleryImages.length>1?`<button class="gallery-arrow gallery-prev" onclick="event.stopPropagation();changeDetailImage(-1)">›</button><button class="gallery-arrow gallery-next" onclick="event.stopPropagation();changeDetailImage(1)">‹</button>`:""}`;
+ const thumbs=$("detailThumbs");
+ if(thumbs)thumbs.innerHTML=detailGalleryImages.map((url,i)=>`<button class="detail-thumb ${i===detailGalleryIndex?"active":""}" onclick="setDetailImage(${i})"><img src="${safe(url)}" alt="صورة ${i+1}"></button>`).join("");
+}
+function setDetailImage(i){
+ if(!detailGalleryImages.length)return;
+ detailGalleryIndex=(i+detailGalleryImages.length)%detailGalleryImages.length;renderDetailGallery();
+}
+function changeDetailImage(step){setDetailImage(detailGalleryIndex+step)}
+function toggleDetailZoom(){const el=$("detailPhoto");if(el)el.classList.toggle("zoomed")}
+
 /* صفحة تفاصيل المنتج داخل نافذة مستقلة */
 async function openProductDetails(id){
  const p=products.find(x=>x.id===id);
  if(!p)return toast("لم نتمكن من العثور على المنتج.");
  const stock=Number(p.stock??0);
+ detailGalleryImages=productImages(p);detailGalleryIndex=0;
  $("productDetailsContent").innerHTML=`
   <div class="detail-layout">
-   <div class="detail-photo"><img src="${safe(p.image_url)}" alt="${safe(p.name)}" onerror="this.style.display='none'"></div>
+   <div class="detail-gallery">
+    <div class="detail-photo" id="detailPhoto"></div>
+    <div class="detail-thumbs" id="detailThumbs"></div>
+   </div>
    <div class="detail-info">
     ${p.category?`<span class="category-tag">${safe(p.category)}</span>`:""}
     <h2>${safe(p.name)}</h2>
@@ -522,6 +559,7 @@ async function openProductDetails(id){
    <h3>آراء العملاء</h3>
    <div id="detailReviewPreview" class="notice">جاري تحميل التقييمات...</div>
   </div>`;
+ renderDetailGallery();
  modal("productDetailsModal");
  const {data,error}=await db.from("reviews").select("customer_name,rating,comment,created_at")
   .eq("product_id",id).eq("approved",true).order("created_at",{ascending:false}).limit(3);
@@ -730,22 +768,37 @@ function renderAdminProducts(){
  <button class="btn btn-danger btn-small" onclick="deleteProduct('${p.id}')">حذف</button></div>`).join("")||"لا توجد منتجات.";
 }
 $("productForm").addEventListener("submit",async e=>{
- e.preventDefault();const file=$("pImage").files[0];if(!file)return toast("اختر صورة المنتج.");
- if(!file.type.startsWith("image/")||file.size>5*1024*1024)return toast("اختر صورة لا يتجاوز حجمها 5 ميغابايت.");
- const button=e.submitter;button.disabled=true;button.textContent="جارٍ الإضافة...";
- const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"");
- const path=crypto.randomUUID()+"."+ext;
- const {error:uploadError}=await db.storage.from("products").upload(path,file,{upsert:false});
- if(uploadError){button.disabled=false;button.textContent="إضافة المنتج";return toast(uploadError.message)}
- const {data:urlData}=db.storage.from("products").getPublicUrl(path);
- const {error}=await db.from("products").insert({
-  name:$("pName").value.trim(),description:$("pDescription").value.trim(),
-  category:$("pCategory").value.trim()||"عام",price:Number($("pPrice").value),
-  stock:Number($("pStock").value),image_url:urlData.publicUrl,image_path:path
- });
- button.disabled=false;button.textContent="إضافة المنتج";
- if(error){await db.storage.from("products").remove([path]);return toast(error.message)}
- e.target.reset();$("pStock").value=10;await loadAdmin();toast("تمت إضافة المنتج بنجاح.");
+ e.preventDefault();
+ const files=Array.from($("pImage").files||[]);
+ if(!files.length)return toast("اختر صورة واحدة على الأقل.");
+ if(files.length>8)return toast("يمكنك اختيار 8 صور كحد أقصى.");
+ if(files.some(f=>!f.type.startsWith("image/")||f.size>5*1024*1024))
+  return toast("تأكد أن كل الملفات صور ولا يتجاوز حجم أي صورة 5 ميغابايت.");
+ const button=e.submitter;button.disabled=true;button.textContent="جارٍ رفع الصور...";
+ const uploadedPaths=[],imageUrls=[];
+ try{
+  for(const file of files){
+   const ext=file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g,"")||"jpg";
+   const path=crypto.randomUUID()+"."+ext;
+   const {error:uploadError}=await db.storage.from("products").upload(path,file,{upsert:false});
+   if(uploadError)throw uploadError;
+   uploadedPaths.push(path);
+   const {data:urlData}=db.storage.from("products").getPublicUrl(path);
+   imageUrls.push(urlData.publicUrl);
+  }
+  button.textContent="جارٍ حفظ المنتج...";
+  const {error}=await db.from("products").insert({
+   name:$("pName").value.trim(),description:$("pDescription").value.trim(),
+   category:$("pCategory").value.trim()||"عام",price:Number($("pPrice").value),
+   stock:Number($("pStock").value),image_url:imageUrls[0],image_path:uploadedPaths[0],
+   image_urls:imageUrls
+  });
+  if(error)throw error;
+  e.target.reset();$("pStock").value=10;await loadAdmin();toast("تمت إضافة المنتج مع معرض الصور بنجاح.");
+ }catch(error){
+  if(uploadedPaths.length)await db.storage.from("products").remove(uploadedPaths);
+  toast(error.message||"تعذر رفع الصور أو حفظ المنتج.");
+ }finally{button.disabled=false;button.textContent="إضافة المنتج"}
 });
 async function deleteProduct(id){
  if(!confirm("هل تريد حذف هذا المنتج؟"))return;
@@ -906,7 +959,17 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
 .product-title-click:hover{color:var(--cyan)}
 .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;align-items:start}
 .detail-photo{height:360px;border-radius:15px;background:#f0f2f5;display:grid;place-items:center;overflow:hidden}
+.detail-photo{position:relative;cursor:zoom-in}
 .detail-photo img{width:100%;height:100%;object-fit:contain;padding:12px;mix-blend-mode:multiply}
+.detail-gallery{display:flex;flex-direction:column;gap:10px}
+.detail-thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.detail-thumb{width:62px;height:62px;border:2px solid var(--border);border-radius:9px;background:#f0f2f5;overflow:hidden;padding:3px;cursor:pointer}
+.detail-thumb.active{border-color:var(--cyan)}
+.detail-thumb img{width:100%;height:100%;object-fit:contain}
+.gallery-arrow{position:absolute;top:50%;transform:translateY(-50%);border:0;border-radius:50%;width:36px;height:36px;background:#07111fe8;color:white;font-size:22px;cursor:pointer}
+.gallery-prev{right:10px}.gallery-next{left:10px}
+.detail-photo.zoomed{position:fixed;z-index:10020;inset:5vh 5vw;width:90vw;height:90vh;background:#07111ff2;cursor:zoom-out;box-shadow:0 0 0 100vmax #000c}
+.detail-photo.zoomed img{object-fit:contain;mix-blend-mode:normal}
 .detail-info h2{font-size:25px;margin:12px 0}
 .detail-description{color:var(--muted);font-size:13px;line-height:2;white-space:pre-wrap}
 .detail-price{font-size:27px;font-weight:900;color:var(--cyan);margin:18px 0 8px}
