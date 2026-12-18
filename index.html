@@ -278,6 +278,23 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
 #favorites .product{border-color:#29415b}
 #favorites .product:hover{border-color:#d45d8a}
 
+/* زر المفضلة في الشريط العلوي */
+.favorites-toggle{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:43px;height:43px;border-radius:13px;border:1px solid rgba(255,75,115,.35);
+  background:rgba(255,65,105,.10);color:#ff416f;font-size:23px;cursor:pointer;
+  transition:.2s ease;
+}
+.favorites-toggle:hover{background:rgba(255,65,105,.20);transform:translateY(-2px)}
+.favorites-toggle .fav-badge{
+  position:absolute;top:-7px;left:-7px;min-width:18px;height:18px;padding:0 4px;
+  display:grid;place-items:center;border-radius:20px;background:#ff416f;color:white;
+  font-size:10px;font-weight:800;border:2px solid var(--bg);
+}
+#favorites{display:none}
+#favorites.visible{display:block;animation:fadeFavorite .28s ease}
+@keyframes fadeFavorite{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
 </style>
 </head>
 <body>
@@ -292,8 +309,10 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
  <nav>
   <a href="#" onclick="showStore();return false">الرئيسية</a>
   <a href="#products" onclick="showStore()">المنتجات</a>
-  <a href="#favorites" onclick="showStore();renderFavorites()">المفضلة ♡</a>
   <a href="#track" onclick="showStore()">تتبع الطلب</a>
+  <button class="favorites-toggle" id="favoritesToggle" onclick="toggleFavoritesPanel()" aria-label="عرض المفضلة" title="المفضلة">
+   ♥<span class="fav-badge" id="headerFavoriteCount">0</span>
+  </button>
   <button class="btn cart-header-btn" onclick="openCart()">🛒 السلة <span id="cartCount">0</span></button>
   <button class="btn btn-outline" onclick="openLogin()">دخول الإدارة</button>
  </nav>
@@ -577,7 +596,28 @@ function getFavorites(){
 }
 function toggleFavorite(id){
  let fav=getFavorites();fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];
- localStorage.setItem("ramy_favorites",JSON.stringify(fav));renderProducts();renderFavorites();
+ localStorage.setItem("ramy_favorites",JSON.stringify(fav));
+ renderProducts();renderFavorites();updateFavoritesButton();
+}
+
+function updateFavoritesButton(){
+ const badge=$("headerFavoriteCount");
+ if(badge)badge.textContent=getFavorites().length;
+}
+
+function toggleFavoritesPanel(){
+ showStore();
+ const panel=$("favorites");
+ if(!panel)return;
+ const isOpen=panel.classList.toggle("visible");
+ if(isOpen){
+  renderFavorites();
+  setTimeout(()=>panel.scrollIntoView({behavior:"smooth",block:"start"}),40);
+ }else{
+  panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }
+ const button=$("favoritesToggle");
+ if(button)button.setAttribute("aria-expanded",String(isOpen));
 }
 
 function renderFavorites(){
@@ -1023,6 +1063,7 @@ window.addEventListener("scroll",()=>{
 /* بدء التشغيل */
 async function start(){
  updateCartCount();
+ updateFavoritesButton();
  await loadProducts();
  const {data:{user}}=await db.auth.getUser();
  if(user)await checkAdmin();
