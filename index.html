@@ -185,9 +185,69 @@ td select{background:var(--bg);color:white;border:1px solid var(--border);border
  .admin{width:94%}
  .admin-box{padding:14px}
 }
+
+/* Premium polish */
+.announcement{
+ min-height:34px;padding:6px 6%;display:flex;align-items:center;justify-content:space-between;
+ gap:12px;background:linear-gradient(90deg,#0d2942,#102039,#0b1a2b);
+ border-bottom:1px solid #42d5ff22;color:#a9c5df;font-size:10px;letter-spacing:.2px
+}
+.announcement span:first-child{font-weight:900;color:var(--cyan);letter-spacing:1.5px}
+.announcement-dot{color:#65ddb4}
+.announcement-dot:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#21c995;margin-left:7px;box-shadow:0 0 10px #21c995}
+header{box-shadow:0 8px 30px #0003}
+.cart-header-btn{display:flex;align-items:center;gap:8px}
+#cartCount{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:20px;background:#07111f;color:#67dcff;font-size:11px}
+.hero{min-height:420px}
+.hero-content{animation:heroText .8s .08s both}
+.hero h1{letter-spacing:-1.2px}
+.hero h1 span{text-shadow:0 0 35px #20aaff45}
+.hero-actions a{text-decoration:none}
+.hero-actions .btn{min-width:155px}
+.section-head{position:relative}
+.section-head h2{letter-spacing:-.5px}
+.section-head h2:after{content:"";display:block;width:48px;height:3px;margin-top:8px;border-radius:5px;background:linear-gradient(90deg,var(--cyan),transparent)}
+.toolbar{box-shadow:0 12px 30px #0002}
+.toolbar select{cursor:pointer}
+.product{position:relative}
+.product:after{content:"";position:absolute;inset:0;border-radius:19px;pointer-events:none;border:1px solid transparent;transition:.25s}
+.product:hover:after{border-color:#42d5ff38}
+.product-image{background:linear-gradient(135deg,#f7f8fa,#e9edf2)}
+.product-image img{mix-blend-mode:multiply}
+.product-info{display:flex;flex-direction:column}
+.product-info .product-actions{margin-top:auto}
+.price{letter-spacing:.2px}
+.stock-label{min-height:21px}
+.feature{transition:transform .25s,border-color .25s}
+.feature:hover{transform:translateY(-4px);border-color:#20aaff66}
+.track-box{background:radial-gradient(circle at 100% 0,#20aaff12,transparent 40%),linear-gradient(145deg,#121f32,#0e1827)}
+.admin-box{background:radial-gradient(circle at 100% 0,#20aaff0a,transparent 35%),linear-gradient(145deg,#121f32,#0e1827)}
+.btn:focus-visible,.fav-btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.back-top{
+ position:fixed;left:20px;bottom:20px;z-index:30;width:43px;height:43px;border-radius:13px;
+ border:1px solid #42d5ff55;background:#102238;color:var(--cyan);font-size:23px;
+ box-shadow:0 8px 25px #0005;opacity:0;pointer-events:none;transform:translateY(8px);transition:.25s
+}
+.back-top.visible{opacity:1;pointer-events:auto;transform:translateY(0)}
+.toast{backdrop-filter:blur(12px)}
+footer{background:linear-gradient(180deg,transparent,#0b1421)}
+@keyframes heroText{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){
+ .announcement{padding:6px 4%;justify-content:center;text-align:center}
+ .announcement span:nth-child(2){display:none}
+ header{top:0}
+ .hero{min-height:350px}
+ .back-top{left:12px;bottom:12px}
+}
+
 </style>
 </head>
 <body>
+<div class="announcement">
+ <span>✦ RAMY STORE</span>
+ <span>تجربة تسوق أسهل • منتجات مختارة • متابعة لطلباتك</span>
+ <span class="announcement-dot">● متاحون لاستقبال طلباتكم</span>
+</div>
 
 <header>
  <div class="logo">RAMY <span>STORE</span></div>
@@ -195,7 +255,7 @@ td select{background:var(--bg);color:white;border:1px solid var(--border);border
   <a href="#" onclick="showStore();return false">الرئيسية</a>
   <a href="#products" onclick="showStore()">المنتجات</a>
   <a href="#track" onclick="showStore()">تتبع الطلب</a>
-  <button class="btn" onclick="openCart()">🛒 <span id="cartCount">0</span></button>
+  <button class="btn cart-header-btn" onclick="openCart()">🛒 السلة <span id="cartCount">0</span></button>
   <button class="btn btn-outline" onclick="openLogin()">دخول الإدارة</button>
  </nav>
 </header>
@@ -353,6 +413,7 @@ td select{background:var(--bg);color:white;border:1px solid var(--border);border
  <p class="notice">سيظهر تقييمك بعد موافقة إدارة المتجر.</p><div id="productReviews"></div>
 </div></div>
 
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="العودة للأعلى">↑</button>
 <div class="toast" id="toast"></div>
 <footer><div class="logo">RAMY <span>STORE</span></div><p>تسوّق بذكاء، واختر بأناقة.</p><p>© RAMY STORE - جميع الحقوق محفوظة</p></footer>
 
@@ -426,7 +487,7 @@ function renderProducts(){
  $("productsGrid").innerHTML=list.length?list.map(p=>{
   const stock=Number(p.stock??0),fav=favs.includes(p.id);
   return `<article class="product">
-   <div class="product-image"><img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy">
+   <div class="product-image"><img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.onerror=null;this.style.display='none';this.parentElement.insertAdjacentHTML('beforeend','<span style=&quot;color:#68788c;font-size:13px&quot;>لا تتوفر صورة</span>')">
     <button class="fav-btn ${fav?"active":""}" onclick="toggleFavorite('${p.id}')" aria-label="إضافة للمفضلة">${fav?"♥":"♡"}</button>
    </div>
    <div class="product-info">
@@ -674,7 +735,62 @@ function exportPDF(){
  const rows=orders.map(o=>`<tr><td>${safe(o.tracking_code)}</td><td>${safe(o.first_name)} ${safe(o.last_name)}</td><td>${safe(o.phone)}</td><td>${Number(o.total).toLocaleString("ar-DZ")} دج</td><td>${safe(o.status)}</td><td>${new Date(o.created_at).toLocaleDateString("ar-DZ")}</td></tr>`).join("");
  const win=window.open("","_blank");if(!win)return toast("اسمح بالنوافذ المنبثقة لتصدير التقرير.");
  win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>تقرير RAMY STORE</title>
- <style>body{font-family:Arial,sans-serif;padding:25px;color:#172337}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{border:1px solid #aaa;padding:9px;text-align:right;font-size:12px}th{background:#e8f3fb}</style></head>
+ <style>body{font-family:Arial,sans-serif;padding:25px;color:#172337}h1{text-align:center}table{width:100%;border-collapse:collapse;margin-top:25px}td,th{border:1px solid #aaa;padding:9px;text-align:right;font-size:12px}th{background:#e8f3fb}
+/* Premium polish */
+.announcement{
+ min-height:34px;padding:6px 6%;display:flex;align-items:center;justify-content:space-between;
+ gap:12px;background:linear-gradient(90deg,#0d2942,#102039,#0b1a2b);
+ border-bottom:1px solid #42d5ff22;color:#a9c5df;font-size:10px;letter-spacing:.2px
+}
+.announcement span:first-child{font-weight:900;color:var(--cyan);letter-spacing:1.5px}
+.announcement-dot{color:#65ddb4}
+.announcement-dot:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#21c995;margin-left:7px;box-shadow:0 0 10px #21c995}
+header{box-shadow:0 8px 30px #0003}
+.cart-header-btn{display:flex;align-items:center;gap:8px}
+#cartCount{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:20px;background:#07111f;color:#67dcff;font-size:11px}
+.hero{min-height:420px}
+.hero-content{animation:heroText .8s .08s both}
+.hero h1{letter-spacing:-1.2px}
+.hero h1 span{text-shadow:0 0 35px #20aaff45}
+.hero-actions a{text-decoration:none}
+.hero-actions .btn{min-width:155px}
+.section-head{position:relative}
+.section-head h2{letter-spacing:-.5px}
+.section-head h2:after{content:"";display:block;width:48px;height:3px;margin-top:8px;border-radius:5px;background:linear-gradient(90deg,var(--cyan),transparent)}
+.toolbar{box-shadow:0 12px 30px #0002}
+.toolbar select{cursor:pointer}
+.product{position:relative}
+.product:after{content:"";position:absolute;inset:0;border-radius:19px;pointer-events:none;border:1px solid transparent;transition:.25s}
+.product:hover:after{border-color:#42d5ff38}
+.product-image{background:linear-gradient(135deg,#f7f8fa,#e9edf2)}
+.product-image img{mix-blend-mode:multiply}
+.product-info{display:flex;flex-direction:column}
+.product-info .product-actions{margin-top:auto}
+.price{letter-spacing:.2px}
+.stock-label{min-height:21px}
+.feature{transition:transform .25s,border-color .25s}
+.feature:hover{transform:translateY(-4px);border-color:#20aaff66}
+.track-box{background:radial-gradient(circle at 100% 0,#20aaff12,transparent 40%),linear-gradient(145deg,#121f32,#0e1827)}
+.admin-box{background:radial-gradient(circle at 100% 0,#20aaff0a,transparent 35%),linear-gradient(145deg,#121f32,#0e1827)}
+.btn:focus-visible,.fav-btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.back-top{
+ position:fixed;left:20px;bottom:20px;z-index:30;width:43px;height:43px;border-radius:13px;
+ border:1px solid #42d5ff55;background:#102238;color:var(--cyan);font-size:23px;
+ box-shadow:0 8px 25px #0005;opacity:0;pointer-events:none;transform:translateY(8px);transition:.25s
+}
+.back-top.visible{opacity:1;pointer-events:auto;transform:translateY(0)}
+.toast{backdrop-filter:blur(12px)}
+footer{background:linear-gradient(180deg,transparent,#0b1421)}
+@keyframes heroText{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:700px){
+ .announcement{padding:6px 4%;justify-content:center;text-align:center}
+ .announcement span:nth-child(2){display:none}
+ header{top:0}
+ .hero{min-height:350px}
+ .back-top{left:12px;bottom:12px}
+}
+
+</style></head>
  <body><h1>RAMY STORE</h1><h2>تقرير الطلبات والمبيعات</h2><p>تاريخ التقرير: ${new Date().toLocaleDateString("ar-DZ")}</p>
  <p>عدد الطلبات: ${orders.length}</p><p>المبيعات المكتملة: ${money(orders.filter(o=>o.status==="مكتمل").reduce((a,b)=>a+Number(b.total),0))}</p>
  <table><thead><tr><th>التتبع</th><th>الزبون</th><th>الهاتف</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>${rows}</tbody></table>
@@ -697,6 +813,12 @@ async function startNotifications(){
   loadOrders();
  }).subscribe();
 }
+
+/* زر العودة إلى أعلى الصفحة */
+window.addEventListener("scroll",()=>{
+ const button=$("backTop");
+ if(button)button.classList.toggle("visible",window.scrollY>450);
+},{passive:true});
 
 /* بدء التشغيل */
 async function start(){
