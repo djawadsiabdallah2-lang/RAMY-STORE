@@ -240,6 +240,28 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
  .back-top{left:12px;bottom:12px}
 }
 
+
+.product-details-modal{max-width:850px}
+.product-image-click{cursor:pointer}
+.product-title-click{cursor:pointer;transition:color .2s}
+.product-title-click:hover{color:var(--cyan)}
+.detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;align-items:start}
+.detail-photo{height:360px;border-radius:15px;background:#f0f2f5;display:grid;place-items:center;overflow:hidden}
+.detail-photo img{width:100%;height:100%;object-fit:contain;padding:12px;mix-blend-mode:multiply}
+.detail-info h2{font-size:25px;margin:12px 0}
+.detail-description{color:var(--muted);font-size:13px;line-height:2;white-space:pre-wrap}
+.detail-price{font-size:27px;font-weight:900;color:var(--cyan);margin:18px 0 8px}
+.detail-meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.detail-meta span{font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:30px;color:#b8c8db}
+.detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.detail-reviews{border-top:1px solid var(--border);margin-top:25px;padding-top:18px}
+.detail-reviews h3{margin-bottom:10px}
+@media(max-width:650px){
+ .detail-layout{grid-template-columns:1fr}
+ .detail-photo{height:250px}
+ .detail-info h2{font-size:20px}
+}
+
 </style>
 </head>
 <body>
@@ -414,6 +436,11 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
 </div></div>
 
 <button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="العودة للأعلى">↑</button>
+<div class="overlay" id="productDetailsModal"><div class="modal product-details-modal">
+ <button class="close" onclick="closeModal('productDetailsModal')">×</button>
+ <div id="productDetailsContent"></div>
+</div></div>
+
 <div class="toast" id="toast"></div>
 <footer><div class="logo">RAMY <span>STORE</span></div><p>تسوّق بذكاء، واختر بأناقة.</p><p>© RAMY STORE - جميع الحقوق محفوظة</p></footer>
 
@@ -452,6 +479,46 @@ function openCart(){renderCart();modal("cartModal")}
 function openCheckout(){if(!cart.length)return toast("السلة فارغة");closeModal("cartModal");modal("checkoutModal")}
 function openLogin(){modal("loginModal")}
 
+
+/* صفحة تفاصيل المنتج داخل نافذة مستقلة */
+async function openProductDetails(id){
+ const p=products.find(x=>x.id===id);
+ if(!p)return toast("لم نتمكن من العثور على المنتج.");
+ const stock=Number(p.stock??0);
+ $("productDetailsContent").innerHTML=`
+  <div class="detail-layout">
+   <div class="detail-photo"><img src="${safe(p.image_url)}" alt="${safe(p.name)}" onerror="this.style.display='none'"></div>
+   <div class="detail-info">
+    ${p.category?`<span class="category-tag">${safe(p.category)}</span>`:""}
+    <h2>${safe(p.name)}</h2>
+    <p class="detail-description">${safe(p.description||"لا يوجد وصف لهذا المنتج حالياً.")}</p>
+    <div class="detail-price">${money(p.price)}</div>
+    <div class="detail-meta">
+     <span>${stock>0?`متوفر: ${stock} قطعة`:"غير متوفر حالياً"}</span>
+     <span>RAMY STORE</span>
+    </div>
+    <div class="detail-actions">
+     <button class="btn" ${stock<=0?"disabled":""} onclick="addToCart('${p.id}')">أضف إلى السلة 🛒</button>
+     <button class="btn btn-outline" onclick="openReviews('${p.id}')">شاهد التقييمات ⭐</button>
+    </div>
+   </div>
+  </div>
+  <div class="detail-reviews">
+   <h3>آراء العملاء</h3>
+   <div id="detailReviewPreview" class="notice">جاري تحميل التقييمات...</div>
+  </div>`;
+ modal("productDetailsModal");
+ const {data,error}=await db.from("reviews").select("customer_name,rating,comment,created_at")
+  .eq("product_id",id).eq("approved",true).order("created_at",{ascending:false}).limit(3);
+ const target=$("detailReviewPreview");
+ if(!target)return;
+ if(error){target.textContent="تعذر تحميل التقييمات.";return}
+ target.innerHTML=data?.length?data.map(r=>`
+  <div class="review"><b>${safe(r.customer_name)}</b>
+   <div class="stars">${"★".repeat(Number(r.rating))}${"☆".repeat(5-Number(r.rating))}</div>
+   <p>${safe(r.comment)}</p></div>`).join(""):"لا توجد تقييمات منشورة لهذا المنتج بعد.";
+}
+
 function getFavorites(){
  try{return JSON.parse(localStorage.getItem("ramy_favorites")||"[]")}catch{return []}
 }
@@ -487,12 +554,12 @@ function renderProducts(){
  $("productsGrid").innerHTML=list.length?list.map(p=>{
   const stock=Number(p.stock??0),fav=favs.includes(p.id);
   return `<article class="product">
-   <div class="product-image"><img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.onerror=null;this.style.display='none';this.parentElement.insertAdjacentHTML('beforeend','<span style=&quot;color:#68788c;font-size:13px&quot;>لا تتوفر صورة</span>')">
+   <div class="product-image product-image-click" onclick="openProductDetails('${p.id}')"><img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.onerror=null;this.style.display='none';this.parentElement.insertAdjacentHTML('beforeend','<span style=&quot;color:#68788c;font-size:13px&quot;>لا تتوفر صورة</span>')">
     <button class="fav-btn ${fav?"active":""}" onclick="toggleFavorite('${p.id}')" aria-label="إضافة للمفضلة">${fav?"♥":"♡"}</button>
    </div>
    <div class="product-info">
     ${p.category?`<span class="category-tag">${safe(p.category)}</span>`:""}
-    <h3>${safe(p.name)}</h3><p class="description">${safe(p.description)}</p>
+    <h3 class="product-title-click" onclick="openProductDetails('${p.id}')">${safe(p.name)}</h3><p class="description">${safe(p.description)}</p>
     <div class="price">${money(p.price)}</div>
     <div class="stock-label">${stock>0?`المتوفر: ${stock} قطعة`:'<span class="badge-low">نفد المخزون</span>'}</div>
     <div class="product-actions">
@@ -788,6 +855,28 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
  header{top:0}
  .hero{min-height:350px}
  .back-top{left:12px;bottom:12px}
+}
+
+
+.product-details-modal{max-width:850px}
+.product-image-click{cursor:pointer}
+.product-title-click{cursor:pointer;transition:color .2s}
+.product-title-click:hover{color:var(--cyan)}
+.detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;align-items:start}
+.detail-photo{height:360px;border-radius:15px;background:#f0f2f5;display:grid;place-items:center;overflow:hidden}
+.detail-photo img{width:100%;height:100%;object-fit:contain;padding:12px;mix-blend-mode:multiply}
+.detail-info h2{font-size:25px;margin:12px 0}
+.detail-description{color:var(--muted);font-size:13px;line-height:2;white-space:pre-wrap}
+.detail-price{font-size:27px;font-weight:900;color:var(--cyan);margin:18px 0 8px}
+.detail-meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.detail-meta span{font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:30px;color:#b8c8db}
+.detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.detail-reviews{border-top:1px solid var(--border);margin-top:25px;padding-top:18px}
+.detail-reviews h3{margin-bottom:10px}
+@media(max-width:650px){
+ .detail-layout{grid-template-columns:1fr}
+ .detail-photo{height:250px}
+ .detail-info h2{font-size:20px}
 }
 
 </style></head>
