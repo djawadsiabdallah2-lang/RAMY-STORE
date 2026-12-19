@@ -394,17 +394,6 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
   <div class="products" id="favoritesGrid"><div class="empty">لم تضف أي منتج إلى المفضلة بعد.</div></div>
  </section>
 
- <section class="section" id="track">
-  <div class="section-head"><div><h2>تتبع <span>طلبك</span> 📦</h2><p class="section-subtitle">أدخل رقم التتبع ورقم الهاتف لمعرفة حالة طلبك</p></div></div>
-  <div class="track-box">
-   <div class="field"><label>رقم التتبع</label><input id="trackCode" placeholder="أدخل رقم التتبع"></div>
-   <div class="field"><label>رقم الهاتف</label><input id="trackPhone" type="tel" placeholder="رقم الهاتف المستخدم عند الطلب"></div>
-   <button class="btn" onclick="trackOrder()">تتبع الطلب</button>
-   <div id="trackResult" style="margin-top:18px"></div>
-  </div>
- </section>
-
-
  <section class="sale-showcase" id="saleShowcase" aria-label="عروض RAMY STORE">
   <div class="sale-showcase-head">
    <div>
@@ -415,6 +404,17 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
    <a class="sale-showcase-link" href="#products" onclick="showDiscountProducts(event)">كل العروض ←</a>
   </div>
   <div class="sale-showcase-grid" id="saleShowcaseGrid"></div>
+ </section>
+
+
+ <section class="section" id="track">
+  <div class="section-head"><div><h2>تتبع <span>طلبك</span> 📦</h2><p class="section-subtitle">أدخل رقم التتبع ورقم الهاتف لمعرفة حالة طلبك</p></div></div>
+  <div class="track-box">
+   <div class="field"><label>رقم التتبع</label><input id="trackCode" placeholder="أدخل رقم التتبع"></div>
+   <div class="field"><label>رقم الهاتف</label><input id="trackPhone" type="tel" placeholder="رقم الهاتف المستخدم عند الطلب"></div>
+   <button class="btn" onclick="trackOrder()">تتبع الطلب</button>
+   <div id="trackResult" style="margin-top:18px"></div>
+  </div>
  </section>
 
 </main>
