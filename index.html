@@ -296,6 +296,28 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
 #favorites.visible{display:block;animation:fadeFavorite .28s ease}
 @keyframes fadeFavorite{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 
+
+/* RAMY STORE — featured sale showcase */
+.sale-showcase{width:88%;max-width:1450px;margin:0 auto 58px;padding:clamp(20px,3vw,32px);border:1px solid #ff718238;border-radius:26px;background:radial-gradient(circle at 90% 0%,#ff52681b,transparent 38%),linear-gradient(125deg,#171b2a,#101a2b 65%,#241725);box-shadow:var(--shadow);display:none}
+.sale-showcase.visible{display:block;animation:rise .55s ease both}
+.sale-showcase-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
+.sale-showcase-kicker{font-size:11px;letter-spacing:2px;color:#ff8a9b;font-weight:900}
+.sale-showcase-title{font-size:clamp(22px,3vw,30px);font-weight:950;margin-top:5px}
+.sale-showcase-title span{color:#ff7182}
+.sale-showcase-sub{font-size:12px;color:var(--muted);margin-top:5px}
+.sale-showcase-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.sale-tile{min-width:0;border:1px solid #ffffff13;border-radius:17px;overflow:hidden;background:#ffffff08;cursor:pointer;transition:.25s}
+.sale-tile:hover{transform:translateY(-5px);border-color:#ff718266}
+.sale-tile-image{height:175px;position:relative;background:#0a1422;display:grid;place-items:center;overflow:hidden}
+.sale-tile-image img{width:100%;height:100%;object-fit:contain;padding:10px}
+.sale-tile-image .discount-badge{position:absolute;top:10px;right:10px}
+.sale-tile-info{padding:13px}
+.sale-tile-name{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sale-tile-price{margin-top:8px;font-size:15px;color:var(--cyan);font-weight:900}
+.sale-showcase-link{white-space:nowrap;color:#ff8998;font-size:12px;font-weight:800}
+@media(max-width:900px){.sale-showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sale-tile-image{height:150px}}
+@media(max-width:480px){.sale-showcase{width:92%;padding:16px}.sale-showcase-grid{gap:9px}.sale-tile-image{height:125px}.sale-tile-info{padding:10px}}
+
 </style>
 </head>
 <body>
@@ -341,6 +363,18 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
    <div class="feature"><div>🔒</div><b>تسوق بثقة</b><small>بيانات طلبك محمية</small></div>
    <div class="feature"><div>⭐</div><b>تقييم المنتجات</b><small>شاركنا رأيك وتجربتك</small></div>
   </div>
+ </section>
+
+ <section class="sale-showcase" id="saleShowcase" aria-label="عروض RAMY STORE">
+  <div class="sale-showcase-head">
+   <div>
+    <div class="sale-showcase-kicker">LIMITED-TIME OFFERS</div>
+    <h2 class="sale-showcase-title">عروض <span>RAMY STORE</span> 🔥</h2>
+    <p class="sale-showcase-sub">اكتشف التخفيضات المميزة قبل انتهاء الفرصة.</p>
+   </div>
+   <a class="sale-showcase-link" href="#products" onclick="showDiscountProducts(event)">كل العروض ←</a>
+  </div>
+  <div class="sale-showcase-grid" id="saleShowcaseGrid"></div>
  </section>
 
  <section class="section" id="products">
@@ -699,7 +733,32 @@ function renderCategoryOptions(){
  select.innerHTML='<option value="">كل التصنيفات</option>'+cats.map(c=>`<option value="${safe(c)}">${safe(c)}</option>`).join("");
  if(cats.includes(current))select.value=current;
 }
+function renderSaleShowcase(){
+ const box=$("saleShowcase"),grid=$("saleShowcaseGrid");
+ if(!box||!grid)return;
+ const deals=products.filter(p=>discountPercent(p)>0&&Number(p.stock??0)>0)
+  .sort((a,b)=>discountPercent(b)-discountPercent(a)).slice(0,4);
+ box.classList.toggle("visible",deals.length>0);
+ grid.innerHTML=deals.map(p=>`<article class="sale-tile" onclick="openProductDetails('${p.id}')">
+  <div class="sale-tile-image">
+   <img src="${safe(p.image_url)}" alt="${safe(p.name)}" loading="lazy" onerror="this.style.display='none'">
+   <span class="discount-badge">-${discountPercent(p)}%</span>
+  </div>
+  <div class="sale-tile-info">
+   <div class="sale-tile-name">${safe(p.name)}</div>
+   <div class="sale-tile-price">${money(p.price)}</div>
+   <del class="old-price">${money(p.old_price)}</del>
+  </div>
+ </article>`).join("");
+}
+function showDiscountProducts(event){
+ if(event)event.preventDefault();
+ const view=$("viewFilter");
+ if(view){view.value="discount";renderProducts();}
+ document.getElementById("products")?.scrollIntoView({behavior:"smooth"});
+}
 function renderProducts(){
+ renderSaleShowcase();
  const search=$("searchInput").value.trim().toLowerCase();
  const category=$("categoryFilter").value,sort=$("sortFilter").value,view=$("viewFilter").value,favs=getFavorites();
  let list=products.filter(p=>(p.name+" "+(p.description||"")).toLowerCase().includes(search)&&(!category||p.category===category)&&(view!=="fav"||favs.includes(p.id))&&(view!=="discount"||discountPercent(p)>0));
