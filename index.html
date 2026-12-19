@@ -109,6 +109,7 @@ select option{background:#111c2d;color:white}
 .description{font-size:12px;color:var(--muted);line-height:1.9;min-height:45px}
 .category-tag{display:inline-block;padding:4px 11px;border:1px solid #20aaff35;border-radius:30px;background:#20aaff12;color:var(--cyan);font-size:11px}
 .price{font-size:20px;font-weight:900;color:var(--cyan);margin:12px 0 5px}
+.sale-price{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.old-price{font-size:13px;color:#8b98a9;text-decoration:line-through;font-weight:600}.discount-badge{display:inline-flex;align-items:center;background:linear-gradient(135deg,#ff5268,#ff8a45);color:#fff;padding:4px 9px;border-radius:8px;font-size:12px;font-weight:900}.sale-label{color:#ff7182;font-size:12px;font-weight:800}
 .stock-label{font-size:11px;color:var(--muted);margin:8px 0 13px}
 .low-stock{color:#ff8b70;font-weight:800}
 .product-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -260,7 +261,7 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
 .detail-photo.zoomed img{object-fit:contain;mix-blend-mode:normal}
 .detail-info h2{font-size:25px;margin:12px 0}
 .detail-description{color:var(--muted);font-size:13px;line-height:2;white-space:pre-wrap}
-.detail-price{font-size:27px;font-weight:900;color:var(--cyan);margin:18px 0 8px}
+.detail-price{font-size:27px;font-weight:900;color:var(--cyan);margin:18px 0 8px}.detail-price .old-price{font-size:15px}
 .detail-meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .detail-meta span{font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:30px;color:#b8c8db}
 .detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
@@ -352,10 +353,10 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
    <select id="categoryFilter" onchange="renderProducts()"><option value="">كل التصنيفات</option></select>
    <select id="sortFilter" onchange="renderProducts()">
     <option value="">الترتيب الافتراضي</option><option value="low">السعر: الأقل</option>
-    <option value="high">السعر: الأعلى</option><option value="name">الاسم</option>
+    <option value="high">السعر: الأعلى</option><option value="name">الاسم</option><option value="discount">أعلى تخفيض</option>
    </select>
    <select id="viewFilter" onchange="renderProducts()">
-    <option value="all">كل المنتجات</option><option value="fav">المفضلة فقط</option>
+    <option value="all">كل المنتجات</option><option value="fav">المفضلة فقط</option><option value="discount">العروض والتخفيضات</option>
    </select>
   </div>
   <div class="products" id="productsGrid"><div class="empty">جاري تحميل المنتجات...</div></div>
@@ -401,7 +402,9 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
    <div class="field"><label>اسم المنتج</label><input id="pName" required maxlength="100"></div>
    <div class="field"><label>وصف المنتج</label><textarea id="pDescription" maxlength="1000"></textarea></div>
    <div class="field"><label>التصنيف</label><input id="pCategory" placeholder="مثال: ملابس، إلكترونيات"></div>
-   <div class="field"><label>السعر بالدينار الجزائري</label><input id="pPrice" type="number" min="1" required></div>
+   <div class="field"><label>السعر الحالي بالدينار الجزائري</label><input id="pPrice" type="number" min="1" required></div>
+   <div class="field"><label>السعر القديم قبل التخفيض (اختياري)</label><input id="pOldPrice" type="number" min="0" placeholder="مثال: 5000"></div>
+   <div class="field"><label><input id="pDiscountActive" type="checkbox" style="width:auto;min-height:auto;margin-left:8px"> تفعيل التخفيض وإظهاره للزبائن</label><small class="notice">أدخل السعر القديم واجعل السعر الحالي أقل منه ليتم حساب نسبة التخفيض تلقائياً.</small></div>
    <div class="field"><label>الكمية المتاحة</label><input id="pStock" type="number" min="0" value="10" required></div>
    <div class="field"><label>صور المنتج (يمكن اختيار عدة صور)</label><input id="pImage" type="file" accept="image/*" multiple required><small class="notice">اختر حتى 8 صور، بحد أقصى 5 ميغابايت لكل صورة.</small></div>
    <button class="btn full" type="submit">إضافة المنتج</button>
@@ -569,6 +572,16 @@ function enableGallerySwipe(){
  el.setAttribute("aria-label","معرض صور المنتج؛ اسحب للتنقل بين الصور");
 }
 
+function discountPercent(p){
+ const old=Number(p.old_price),now=Number(p.price);
+ return p.discount_active&&old>now&&now>0?Math.round((old-now)/old*100):0;
+}
+function priceMarkup(p,detail=false){
+ const percent=discountPercent(p);
+ if(!percent)return money(p.price);
+ return `<span class="sale-price"><strong>${money(p.price)}</strong><del class="old-price">${money(p.old_price)}</del><span class="discount-badge">-${percent}%</span></span>`;
+}
+
 /* صفحة تفاصيل المنتج داخل نافذة مستقلة */
 async function openProductDetails(id){
  const p=products.find(x=>x.id===id);
@@ -585,7 +598,7 @@ async function openProductDetails(id){
     ${p.category?`<span class="category-tag">${safe(p.category)}</span>`:""}
     <h2>${safe(p.name)}</h2>
     <p class="detail-description">${safe(p.description||"لا يوجد وصف لهذا المنتج حالياً.")}</p>
-    <div class="detail-price">${money(p.price)}</div>
+    <div class="detail-price">${priceMarkup(p,true)}</div>
     <div class="detail-meta">
      <span>${stock>0?`متوفر: ${stock} قطعة`:"غير متوفر حالياً"}</span>
      <span>RAMY STORE</span>
@@ -659,7 +672,7 @@ function renderFavorites(){
     ${p.category?`<span class="category-tag">${safe(p.category)}</span>`:""}
     <h3 class="product-title-click" onclick="openProductDetails('${p.id}')">${safe(p.name)}</h3>
     <p class="description">${safe(p.description||"")}</p>
-    <div class="price">${money(p.price)}</div>
+    <div class="price">${priceMarkup(p)}</div>
     <div class="product-actions">
      <button class="btn" ${stock<=0?"disabled":""} onclick="addToCart('${p.id}')">أضف للسلة</button>
      <button class="btn btn-outline" onclick="toggleFavorite('${p.id}')">إزالة ♡</button>
@@ -689,10 +702,11 @@ function renderCategoryOptions(){
 function renderProducts(){
  const search=$("searchInput").value.trim().toLowerCase();
  const category=$("categoryFilter").value,sort=$("sortFilter").value,view=$("viewFilter").value,favs=getFavorites();
- let list=products.filter(p=>(p.name+" "+(p.description||"")).toLowerCase().includes(search)&&(!category||p.category===category)&&(view!=="fav"||favs.includes(p.id)));
+ let list=products.filter(p=>(p.name+" "+(p.description||"")).toLowerCase().includes(search)&&(!category||p.category===category)&&(view!=="fav"||favs.includes(p.id))&&(view!=="discount"||discountPercent(p)>0));
  if(sort==="low")list.sort((a,b)=>Number(a.price)-Number(b.price));
  if(sort==="high")list.sort((a,b)=>Number(b.price)-Number(a.price));
  if(sort==="name")list.sort((a,b)=>a.name.localeCompare(b.name));
+ if(sort==="discount")list.sort((a,b)=>discountPercent(b)-discountPercent(a));
  $("productCount").textContent=list.length+" منتج";
  $("productsGrid").innerHTML=list.length?list.map(p=>{
   const stock=Number(p.stock??0),fav=favs.includes(p.id);
@@ -703,7 +717,7 @@ function renderProducts(){
    <div class="product-info">
     ${p.category?`<span class="category-tag">${safe(p.category)}</span>`:""}
     <h3 class="product-title-click" onclick="openProductDetails('${p.id}')">${safe(p.name)}</h3><p class="description">${safe(p.description)}</p>
-    <div class="price">${money(p.price)}</div>
+    <div class="price">${priceMarkup(p)}</div>
     <div class="stock-label">${stock>0?`المتوفر: ${stock} قطعة`:'<span class="badge-low">نفد المخزون</span>'}</div>
     <div class="product-actions">
      <button class="btn" ${stock<=0?"disabled":""} onclick="addToCart('${p.id}')">أضف للسلة</button>
@@ -827,7 +841,7 @@ async function updateOrder(id,status){
 /* إدارة المنتجات */
 function renderAdminProducts(){
  $("adminProducts").innerHTML=products.map(p=>`<div class="admin-product">
- <span>${safe(p.name)} — ${money(p.price)}<br><small class="${Number(p.stock)<=5?"badge-low":""}">المخزون: ${Number(p.stock??0)}</small></span>
+ <span>${safe(p.name)} — ${money(p.price)} ${discountPercent(p)?`<span class="discount-badge">-${discountPercent(p)}%</span>`:""}<br><small class="${Number(p.stock)<=5?"badge-low":""}">المخزون: ${Number(p.stock??0)}${discountPercent(p)?` | السعر السابق: ${money(p.old_price)}`:""}</small></span>
  <button class="btn btn-danger btn-small" onclick="deleteProduct('${p.id}')">حذف</button></div>`).join("")||"لا توجد منتجات.";
 }
 $("productForm").addEventListener("submit",async e=>{
@@ -835,6 +849,7 @@ $("productForm").addEventListener("submit",async e=>{
  const files=Array.from($("pImage").files||[]);
  if(!files.length)return toast("اختر صورة واحدة على الأقل.");
  if(files.length>8)return toast("يمكنك اختيار 8 صور كحد أقصى.");
+ if($("pDiscountActive").checked&&(!$("pOldPrice").value||Number($("pOldPrice").value)<=Number($("pPrice").value)))return toast("يجب أن يكون السعر القديم أكبر من السعر الحالي لتفعيل التخفيض.");
  if(files.some(f=>!f.type.startsWith("image/")||f.size>5*1024*1024))
   return toast("تأكد أن كل الملفات صور ولا يتجاوز حجم أي صورة 5 ميغابايت.");
  const button=e.submitter;button.disabled=true;button.textContent="جارٍ رفع الصور...";
@@ -853,7 +868,9 @@ $("productForm").addEventListener("submit",async e=>{
   const {error}=await db.from("products").insert({
    name:$("pName").value.trim(),description:$("pDescription").value.trim(),
    category:$("pCategory").value.trim()||"عام",price:Number($("pPrice").value),
-   stock:Number($("pStock").value),image_url:imageUrls[0],image_path:uploadedPaths[0],
+   stock:Number($("pStock").value),old_price:$("pOldPrice").value?Number($("pOldPrice").value):null,
+   discount_active:$("pDiscountActive").checked&&Number($("pOldPrice").value)>Number($("pPrice").value),
+   image_url:imageUrls[0],image_path:uploadedPaths[0],
    image_urls:imageUrls
   });
   if(error)throw error;
@@ -1047,7 +1064,7 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
 .detail-photo.zoomed img{object-fit:contain;mix-blend-mode:normal}
 .detail-info h2{font-size:25px;margin:12px 0}
 .detail-description{color:var(--muted);font-size:13px;line-height:2;white-space:pre-wrap}
-.detail-price{font-size:27px;font-weight:900;color:var(--cyan);margin:18px 0 8px}
+.detail-price{font-size:27px;font-weight:900;color:var(--cyan);margin:18px 0 8px}.detail-price .old-price{font-size:15px}
 .detail-meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .detail-meta span{font-size:11px;padding:6px 10px;border:1px solid var(--border);border-radius:30px;color:#b8c8db}
 .detail-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
