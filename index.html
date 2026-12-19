@@ -247,7 +247,7 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
 .product-title-click:hover{color:var(--cyan)}
 .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;align-items:start}
 .detail-photo{height:360px;border-radius:15px;background:#f0f2f5;display:grid;place-items:center;overflow:hidden}
-.detail-photo{position:relative;cursor:zoom-in}
+.detail-photo{position:relative;cursor:zoom-in;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .detail-photo img{width:100%;height:100%;object-fit:contain;padding:12px;mix-blend-mode:multiply}
 .detail-gallery{display:flex;flex-direction:column;gap:10px}
 .detail-thumbs{display:flex;gap:8px;flex-wrap:wrap}
@@ -546,6 +546,28 @@ function setDetailImage(i){
 }
 function changeDetailImage(step){setDetailImage(detailGalleryIndex+step)}
 function toggleDetailZoom(){const el=$("detailPhoto");if(el)el.classList.toggle("zoomed")}
+function enableGallerySwipe(){
+ const el=$("detailPhoto");
+ if(!el)return;
+ let startX=0,startY=0,tracking=false;
+ el.addEventListener("touchstart",e=>{
+  if(el.classList.contains("zoomed")||!e.touches.length)return;
+  startX=e.touches[0].clientX;startY=e.touches[0].clientY;tracking=true;
+ },{passive:true});
+ el.addEventListener("touchend",e=>{
+  if(!tracking||el.classList.contains("zoomed"))return;
+  tracking=false;
+  const t=e.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;
+  if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.25)changeDetailImage(dx>0?-1:1);
+ },{passive:true});
+ el.addEventListener("keydown",e=>{
+  if(e.key==="ArrowLeft")changeDetailImage(1);
+  if(e.key==="ArrowRight")changeDetailImage(-1);
+  if(e.key==="Escape")el.classList.remove("zoomed");
+ });
+ el.setAttribute("tabindex","0");
+ el.setAttribute("aria-label","معرض صور المنتج؛ اسحب للتنقل بين الصور");
+}
 
 /* صفحة تفاصيل المنتج داخل نافذة مستقلة */
 async function openProductDetails(id){
@@ -557,7 +579,7 @@ async function openProductDetails(id){
   <div class="detail-layout">
    <div class="detail-gallery">
     <div class="detail-photo" id="detailPhoto"></div>
-    <div class="detail-thumbs" id="detailThumbs"></div>
+    <div class="detail-thumbs" id="detailThumbs"></div><small class="notice gallery-hint">اسحب الصورة يميناً أو يساراً للتنقل، أو اضغط عليها للتكبير.</small>
    </div>
    <div class="detail-info">
     ${p.category?`<span class="category-tag">${safe(p.category)}</span>`:""}
@@ -579,6 +601,7 @@ async function openProductDetails(id){
    <div id="detailReviewPreview" class="notice">جاري تحميل التقييمات...</div>
   </div>`;
  renderDetailGallery();
+ enableGallerySwipe();
  modal("productDetailsModal");
  const {data,error}=await db.from("reviews").select("customer_name,rating,comment,created_at")
   .eq("product_id",id).eq("approved",true).order("created_at",{ascending:false}).limit(3);
@@ -845,8 +868,20 @@ async function deleteProduct(id){
  const p=products.find(x=>x.id===id);
  const {error}=await db.from("products").delete().eq("id",id);
  if(error)return toast(error.message);
- if(p?.image_path)await db.storage.from("products").remove([p.image_path]);
- await loadAdmin();toast("تم حذف المنتج.");
+ const paths=new Set();
+ if(p?.image_path)paths.add(p.image_path);
+ if(Array.isArray(p?.image_urls)){
+  for(const url of p.image_urls){
+   const marker="/storage/v1/object/public/products/";
+   const at=String(url).indexOf(marker);
+   if(at>=0){
+    const path=decodeURIComponent(String(url).slice(at+marker.length).split("?")[0]);
+    if(path)paths.add(path);
+   }
+  }
+ }
+ if(paths.size)await db.storage.from("products").remove([...paths]);
+ await loadAdmin();toast("تم حذف المنتج وصوره.");
 }
 
 /* الكوبونات */
@@ -999,7 +1034,7 @@ footer{background:linear-gradient(180deg,transparent,#0b1421)}
 .product-title-click:hover{color:var(--cyan)}
 .detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:25px;align-items:start}
 .detail-photo{height:360px;border-radius:15px;background:#f0f2f5;display:grid;place-items:center;overflow:hidden}
-.detail-photo{position:relative;cursor:zoom-in}
+.detail-photo{position:relative;cursor:zoom-in;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .detail-photo img{width:100%;height:100%;object-fit:contain;padding:12px;mix-blend-mode:multiply}
 .detail-gallery{display:flex;flex-direction:column;gap:10px}
 .detail-thumbs{display:flex;gap:8px;flex-wrap:wrap}
